@@ -4,13 +4,11 @@
 \section{Latar Belakang}
 \label{sec:latarbelakang}
 
-Polusi suara menurunkan kenyamanan akustik di berbagai lingkungan, mulai dari kabin kendaraan hingga perangkat audio portabel. \emph{Passive Noise Cancellation} (PNC) efektif meredam kebisingan frekuensi tinggi, tetapi kinerjanya menurun drastis pada frekuensi rendah \parencite{chen2025,han2023}. \emph{Active Noise Cancellation} (ANC) mengatasi keterbatasan tersebut dengan meredam kebisingan melalui prinsip interferensi destruktif secara langsung.
+Polusi suara menjadi masalah yang semakin serius seiring dengan pesatnya urbanisasi. Kendaraan, konstruksi, dan kawasan industri menghasilkan kebisingan yang dialami masyarakat setiap hari dan berdampak pada kesehatan \parencite{shi2023anc}. \emph{World Health Organization} (WHO) bahkan menempatkan kebisingan sebagai salah satu bahaya lingkungan utama bagi kesehatan di kawasan Eropa, dengan dampak berupa penyakit jantung dan pembuluh darah, gangguan tidur, penurunan kemampuan kognitif, serta gangguan pendengaran \parencite{who2018noise}. Kebisingan frekuensi rendah sulit diredam dengan cara pasif, seperti bahan penyerap suara, karena cara tersebut umumnya hanya efektif pada frekuensi menengah hingga tinggi \parencite{xie2022}. Oleh karena itu, digunakan \emph{Active Noise Cancellation} (ANC), yaitu teknik yang membangkitkan suara tandingan (\emph{anti-noise}) sehingga kebisingan saling meniadakan. ANC paling efektif pada frekuensi rendah dan dapat dibuat berukuran kecil, sehingga banyak digunakan pada \emph{headphone} \parencite{shi2023anc}.
 
-Algoritma \emph{Filtered-X Least Mean Square} (FXLMS) menjadi standar pada ANC karena mampu mengompensasi jalur sekunder dan menjaga stabilitas konvergensi \parencite{han2023,xie2022}. Namun, FXLMS menggunakan \emph{step-size} ($\mu$) tetap sehingga kinerjanya bergantung pada \emph{tuning} manual dan rentan terhadap perubahan daya kebisingan frekuensi rendah \parencite{cesur2025}. \emph{Filtered-X Normalized Least Mean Square} (FXNLMS) mengatasi kelemahan ini dengan menormalisasi \emph{step-size} terhadap energi sinyal referensi terfilter dan dilaporkan berkonvergensi lebih cepat daripada FXLMS standar \parencite{cesur2025}. Pada \emph{headphone}, kedua algoritma juga harus memenuhi kendala kausalitas ANC \emph{feedforward}, yaitu pencuplikan, perhitungan, dan pembangkitan \emph{anti-noise} harus selesai sebelum \emph{noise} merambat dari mikrofon referensi ke mikrofon \emph{error} \parencite{zhangqiu2014}, dengan jendela waktu yang sangat pendek \parencite{shi2023anc}. FPGA sesuai untuk kebutuhan ini karena operasi \emph{multiply-accumulate} (MAC) yang mendominasi FXLMS dapat dipetakan langsung ke blok perangkat keras khusus dengan \emph{delay} pemrosesan yang kecil \parencite{klemd2023}. Di sisi lain, FXNLMS menambahkan perhitungan energi sinyal dan operasi pembagian pada setiap iterasi \parencite{li2026}, sedangkan blok khusus pada FPGA umumnya berupa memori dan pengali \parencite{boutros2021}, sehingga pembagi harus dibangun dari sumber daya logika lain dan berpotensi menambah utilisasi serta latensi.
+Pada \emph{headphone}, algoritma ANC harus bekerja dengan \emph{delay} yang sangat kecil \parencite{shi2023anc}, karena suara tandingan harus sudah dihasilkan sebelum kebisingan dari luar sampai ke telinga \parencite{zhangqiu2014}. \emph{Field-Programmable Gate Array} (FPGA) cocok untuk kebutuhan tersebut karena perhitungan utama algoritma ANC, yaitu perkalian dan penjumlahan berulang, dapat dikerjakan langsung oleh blok perangkat keras khusus dengan \emph{delay} yang kecil \parencite{klemd2023}. Namun, penelitian ANC \emph{earphone} masih banyak berhenti pada tahap simulasi \parencite{xie2022} atau diimplementasikan pada mikrokontroler dan rangkaian analog \parencite{han2023, chen2025}, sedangkan prototipe ANC berbasis FPGA yang ada belum berbentuk \emph{headphone} dengan \emph{earcup} \parencite{miyake2023}. Oleh karena itu, penelitian ini merancang dan membuat prototipe sistem ANC \emph{headphone} berbasis FPGA.
 
-Dengan demikian, penerapan FXNLMS pada FPGA melibatkan \emph{trade-off}: normalisasi \emph{step-size} berpotensi mempercepat konvergensi, tetapi menuntut sumber daya perangkat keras tambahan. Selain itu, perhitungan energi sinyal dan operasi pembagian dalam aritmetika \emph{fixed-point} memiliki presisi yang terbatas, sehingga keunggulan konvergensi FXNLMS belum tentu dapat dipertahankan sepenuhnya setelah diwujudkan dalam perangkat keras. Untuk menentukan algoritma yang lebih tepat bagi ANC \emph{headphone} berbasis FPGA, \emph{trade-off} tersebut perlu diukur secara kuantitatif pada kondisi implementasi yang sama.
-
-Oleh karena itu, penelitian ini mengimplementasikan FXLMS dan FXNLMS sebagai perangkat keras digital pada platform FPGA dan arsitektur yang sama untuk sistem ANC \emph{headphone}. Kedua implementasi kemudian dibandingkan dari tiga sisi, yaitu kemampuan meredam kebisingan frekuensi rendah, perilaku konvergensi ketika daya kebisingan berfluktuasi, dan tambahan sumber daya perangkat keras yang dibutuhkan FXNLMS.
+Dalam membangun sistem tersebut, perlu ditentukan algoritma yang diterapkan. Algoritma yang paling banyak digunakan adalah \emph{Filtered-X Least Mean Square} (FXLMS) \parencite{klemd2021}, yang memperhitungkan jalur sekunder, yaitu jalur suara dari \emph{speaker} ke mikrofon di dalam \emph{headphone} \parencite{xie2022}. Namun, FXLMS menggunakan \emph{step-size} ($\mu$) yang tetap, sehingga kinerjanya mudah terganggu ketika kekuatan kebisingan berubah \parencite{cesur2025}. Algoritma \emph{Filtered-X Normalized Least Mean Square} (FXNLMS) mengatasi hal tersebut dengan menyesuaikan \emph{step-size} terhadap energi sinyal \parencite{cesur2025}, tetapi membutuhkan perhitungan energi dan pembagian pada setiap sampel \parencite{li2026}, sedangkan blok khusus pada FPGA umumnya hanya berupa memori dan pengali \parencite{boutros2021}. Selain itu, keunggulan FXNLMS terhadap FXLMS sejauh ini baru dilaporkan secara kualitatif dan tidak pada FPGA \parencite{cesur2025}. Oleh karena itu, kedua algoritma diimplementasikan pada rancangan yang sama di dalam prototipe untuk menentukan algoritma yang lebih sesuai diterapkan pada sistem ANC \emph{headphone} berbasis FPGA.
 
 \section{Rumusan Masalah}
 \label{sec:rumusanmasalah}
@@ -18,10 +16,9 @@ Oleh karena itu, penelitian ini mengimplementasikan FXLMS dan FXNLMS sebagai per
 Berdasarkan latar belakang tersebut, rumusan masalah dalam tugas akhir ini adalah sebagai berikut:
 
 \begin{enumerate}
-  \item Bagaimana merancang dan mengimplementasikan algoritma FXLMS dan FXNLMS sebagai perangkat keras digital pada FPGA untuk sistem ANC \emph{headphone}?
-  \item Bagaimana perbandingan kinerja peredaman kebisingan frekuensi rendah antara implementasi FXLMS dan FXNLMS pada prototipe ANC \emph{headphone}?
-  \item Bagaimana pengaruh normalisasi \emph{step-size} pada FXNLMS terhadap kecepatan konvergensi dan \emph{steady-state error} saat daya kebisingan frekuensi rendah berfluktuasi, dibandingkan dengan FXLMS yang menggunakan \emph{step-size} tetap?
-  \item Berapa besar tambahan sumber daya perangkat keras yang dibutuhkan FXNLMS dibandingkan FXLMS, ditinjau dari jumlah operasi per-iterasi, utilisasi sumber daya FPGA, dan latensi pemrosesan per sampel?
+  \item Bagaimana merancang dan mengimplementasikan sistem ANC \emph{headphone feedforward} berbasis FPGA hingga menjadi prototipe yang dapat berfungsi?
+  \item Seberapa besar kemampuan prototipe tersebut dalam meredam kebisingan frekuensi rendah?
+  \item Antara FXLMS dan FXNLMS, algoritma mana yang lebih sesuai diterapkan pada prototipe ANC \emph{headphone} berbasis FPGA ditinjau dari kinerja peredaman dan kebutuhan sumber daya perangkat keras?
 \end{enumerate}
 
 \section{Batasan Masalah}
@@ -30,11 +27,11 @@ Berdasarkan latar belakang tersebut, rumusan masalah dalam tugas akhir ini adala
 Batasan masalah dalam tugas akhir ini adalah sebagai berikut:
 
 \begin{enumerate}
-  \item Topologi Sistem: Sistem ANC dibatasi pada topologi \emph{feedforward single-channel} (SISO, \emph{Single-Input Single-Output}) untuk satu sisi \emph{earcup} pada \emph{headphone}.
-  \item Cakupan Algoritma: Algoritma yang diimplementasikan dan dibandingkan hanya FXLMS standar dengan \emph{step-size} tetap dan FXNLMS dengan \emph{step-size} ternormalisasi. Jalur sekunder diestimasi secara \emph{offline} sebelum sistem dijalankan dan tidak diperbarui selama ANC bekerja.
-  \item Platform Implementasi: Kedua algoritma diimplementasikan menggunakan HDL dengan aritmetika \emph{fixed-point} pada platform FPGA yang sama, dengan arsitektur, panjang filter, lebar bit, frekuensi \emph{clock}, dan frekuensi \emph{sampling} yang sama.
-  \item Sinyal Kebisingan: Sinyal kebisingan yang digunakan hanya rekaman bising lingkungan nyata dari repositori DEMAND, QUT-NOISE, dan MUSAN pada pita frekuensi rendah 100--1000 Hz.
-  \item Metrik Evaluasi: Kinerja implementasi dievaluasi melalui besar peredaman kebisingan (\emph{noise reduction}, NR) dalam dB, kecepatan konvergensi, dan \emph{steady-state error} yang diukur pada prototipe, dengan hasil simulasi sebagai model acuan. Kebutuhan sumber daya perangkat keras dievaluasi melalui jumlah operasi per-iterasi (perkalian, penjumlahan, dan pembagian), utilisasi sumber daya FPGA (LUT, \emph{flip-flop}, BRAM, dan DSP \emph{slice}), serta latensi pemrosesan per sampel.
+  \item Sistem ANC yang dirancang adalah ANC \emph{feedforward} dengan satu mikrofon referensi, satu mikrofon \emph{error}, dan satu \emph{speaker} untuk satu sisi \emph{headphone}.
+  \item Algoritma adaptif yang diterapkan dan dibandingkan adalah FXLMS dan FXNLMS, dengan jalur sekunder yang diukur terlebih dahulu sebelum sistem dijalankan.
+  \item Kedua algoritma diimplementasikan pada FPGA dan rancangan yang sama, termasuk panjang filter, lebar bit, frekuensi \emph{clock}, dan frekuensi \emph{sampling}.
+  \item Sinyal kebisingan berasal dari rekaman bising lingkungan nyata pada repositori DEMAND, QUT-NOISE, dan MUSAN pada rentang frekuensi 100--1000 Hz.
+  \item Kinerja sistem dinilai dari besar peredaman (\emph{noise reduction}) pada prototipe, dengan hasil simulasi sebagai acuan.
 \end{enumerate}
 
 \section{Tujuan}
@@ -43,10 +40,9 @@ Batasan masalah dalam tugas akhir ini adalah sebagai berikut:
 Berdasarkan rumusan masalah, tujuan dari penelitian ini adalah sebagai berikut:
 
 \begin{enumerate}
-  \item Merancang dan mengimplementasikan algoritma FXLMS dan FXNLMS sebagai perangkat keras digital pada FPGA yang bekerja pada prototipe ANC \emph{headphone}.
-  \item Membandingkan besar peredaman kebisingan frekuensi rendah antara implementasi FXLMS dan FXNLMS pada prototipe ANC \emph{headphone}.
-  \item Menganalisis pengaruh normalisasi \emph{step-size} pada FXNLMS terhadap kecepatan konvergensi dan \emph{steady-state error} pada kondisi daya kebisingan tetap dan berfluktuasi, dibandingkan dengan FXLMS.
-  \item Mengukur dan membandingkan kebutuhan sumber daya perangkat keras FXLMS dan FXNLMS berdasarkan jumlah operasi per-iterasi, utilisasi sumber daya FPGA, dan latensi pemrosesan per sampel.
+  \item Merancang dan mengimplementasikan sistem ANC \emph{headphone feedforward} berbasis FPGA dalam bentuk prototipe.
+  \item Mengukur kemampuan prototipe dalam meredam kebisingan frekuensi rendah.
+  \item Menentukan algoritma yang lebih sesuai antara FXLMS dan FXNLMS untuk prototipe ANC \emph{headphone} berbasis FPGA berdasarkan kinerja peredaman dan kebutuhan sumber daya perangkat keras.
 \end{enumerate}
 
 \section{Manfaat}
@@ -58,13 +54,14 @@ Manfaat yang diharapkan dari penelitian ini adalah sebagai berikut.
 \label{sec:manfaat_peneliti}
 
 \begin{enumerate}
-  \item Meningkatkan pemahaman dan keterampilan dalam perancangan sistem ANC, khususnya algoritma filter adaptif FXLMS dan FXNLMS, aritmetika \emph{fixed-point}, serta perancangan, implementasi, dan verifikasi perangkat keras digital pada FPGA.
-  \item Menerapkan pengetahuan yang diperoleh selama pendidikan sarjana pada bidang pengolahan sinyal digital, sistem digital, dan rekayasa elektronika.
+  \item Meningkatkan pemahaman dan keterampilan dalam merancang sistem ANC, algoritma filter adaptif, serta implementasi perangkat keras digital pada FPGA.
+  \item Menerapkan ilmu yang diperoleh selama kuliah, khususnya pengolahan sinyal digital dan sistem digital.
 \end{enumerate}
 
 \subsection{Bagi Masyarakat Umum}
 \label{sec:manfaat_masyarakat}
 
 \begin{enumerate}
-  \item Menyediakan rancangan acuan perangkat keras FXLMS dan FXNLMS pada FPGA untuk sistem ANC \emph{headphone}, beserta data kuantitatif mengenai kinerja peredaman dan kebutuhan sumber daya perangkat kerasnya, sebagai dasar dalam memilih dan mengimplementasikan algoritma ANC pada perangkat tersemat berkapasitas terbatas.
+  \item Memberikan rancangan prototipe ANC \emph{headphone} berbasis FPGA yang dapat menjadi acuan pengembangan \emph{headphone} ANC.
+  \item Memberikan rekomendasi algoritma antara FXLMS dan FXNLMS beserta data kinerja dan kebutuhan perangkat kerasnya untuk perangkat dengan sumber daya terbatas.
 \end{enumerate}

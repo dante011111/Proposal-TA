@@ -9,7 +9,7 @@
 \usetikzlibrary{shapes.geometric, positioning, fit, calc}
 
 % Pengaturan ukuran halaman dan margin
-\usepackage[a4paper,top=30mm,left=30mm,right=20mm,bottom=25mm]{geometry}
+\usepackage[a4paper,top=25mm,left=25mm,right=25mm,bottom=25mm]{geometry}
 
 % Pengaturan ukuran spasi
 \usepackage[singlespacing]{setspace}
@@ -52,12 +52,24 @@
 \usepackage{pdfpages}
 \usepackage{indentfirst}
 
-% Definisi untuk "Hati ini sengaja dikosongkan"
+% Definisi untuk "Halaman ini sengaja dikosongkan"
 \patchcmd{\cleardoublepage}{\hbox{}}{
   \thispagestyle{empty}
   \vspace*{\fill}
   \begin{center}\textit{[Halaman ini sengaja dikosongkan]}\end{center}
   \vfill}{}{}
+
+% Halaman kosong manual (dokumen oneside, \cleardoublepage tidak menyisipkan halaman)
+\newcommand{\halamankosong}{%
+  \clearpage
+  \thispagestyle{empty}
+  \vspace*{\fill}
+  \begin{center}\textit{[Halaman ini sengaja dikosongkan]}\end{center}
+  \vfill
+  \clearpage}
+
+% Halaman kosong otomatis hanya jika bab berikutnya jatuh di halaman genap
+\newcommand{\babganjil}{\clearpage\ifodd\value{page}\else\halamankosong\fi}
 
 % Pengaturan penomoran halaman
 \usepackage{fancyhdr}
@@ -193,12 +205,12 @@
 \pagenumbering{roman}
 
 % Abstrak Bahasa Indonesia (belum diisi pada proposal)
- \input{abstrak/abstrak-id.tex}
- \cleardoublepage
+\input{abstrak/abstrak-id.tex}
+\cleardoublepage
 
 % Abstrak Bahasa Inggris (belum diisi pada proposal)
- \input{abstrak/abstrak-en.tex}
- \cleardoublepage
+\input{abstrak/abstrak-en.tex}
+\cleardoublepage
 
 % Kata pengantar (belum diisi pada proposal)
 % \input{lainnya/kata-pengantar.tex}
@@ -227,15 +239,14 @@
 
 % Bab 1 pendahuluan
 \input{bab/1-pendahuluan.tex}
-\cleardoublepage
 
 % Bab 2 tinjauan pustaka
 \input{bab/2-tinjauan-pustaka.tex}
-\cleardoublepage
+\halamankosong
 
 % Bab 3 metodologi
 \input{bab/3-desain-implementasi.tex}
-\cleardoublepage
+\halamankosong
 
 % Bab 4 pengujian dan analisis (untuk buku TA)
 % \input{bab/4-pengujian-analisis.tex}
